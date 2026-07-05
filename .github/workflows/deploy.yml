@@ -1,0 +1,41 @@
+name: Deploy Docker App to AWS EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    env:
+      ANSIBLE_HOST_KEY_CHECKING: "False"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible
+        run: |
+          sudo apt update
+          sudo apt install -y ansible
+
+      - name: Set up SSH private key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/b9is121-key.pem
+          chmod 400 ~/.ssh/b9is121-key.pem
+
+      - name: Create Ansible inventory
+        run: |
+          echo "[webserver]" > ansible/inventory.ini
+          echo "${{ secrets.EC2_HOST }} ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/b9is121-key.pem ansible_python_interpreter=/usr/bin/python3" >> ansible/inventory.ini
+
+      - name: Install Docker using Ansible
+        run: |
+          ansible-playbook -i ansible/inventory.ini ansible/install_docker.yml
+
+      - name: Deploy Docker container using Ansible
+        run: |
+          ansible-playbook -i ansible/inventory.ini ansible/deploy_app.yml

@@ -1,0 +1,30 @@
+---
+- name: Deploy Docker web application on AWS EC2
+  hosts: webserver
+  become: yes
+
+  tasks:
+    - name: Create application directory on EC2
+      file:
+        path: /home/ubuntu/b9is121-app
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0755'
+
+    - name: Copy application files to EC2
+      copy:
+        src: ../app/
+        dest: /home/ubuntu/b9is121-app/
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+
+    - name: Build Docker image
+      command: docker build -t b9is121-webapp /home/ubuntu/b9is121-app
+
+    - name: Remove existing Docker container if present
+      shell: docker rm -f b9is121-container || true
+
+    - name: Run Docker container on port 80
+      command: docker run -d --restart unless-stopped -p 80:80 --name b9is121-container b9is121-webapp
